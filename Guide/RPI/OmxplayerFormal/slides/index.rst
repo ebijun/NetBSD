@@ -297,6 +297,90 @@ omxplayer への影響
 
 * 直して再ビルド 45 秒、警告 0 件 → ``netbsd.img`` (12.7 MB)
 
+調査3: 映像・音声スレッド
+=========================
+
+上流のコードも調べる
+--------------------
+
+* 調査 1・2 は NetBSD 向けに書き換えた部分
+* 調査 3 は **Linux と共通** の ``OMXPlayerVideo`` / ``OMXPlayerAudio``
+
+.. code-block:: text
+
+   main:   AddPacket() --push--> [ queue ] --pop--> Process(): Decode()
+           Flush() (シーク)                          映像 / 音声スレッド
+           GetCacheTotal() (20ms ごと)
+
+* mutex 2 つ + 条件変数 → **小さなスレッド・インタプリタ** を書いて全探索
+* 条件変数は **spurious wakeup** もありにする (POSIX の仕様どおり)
+
+モデル F: 音声デコーダの寿命
+----------------------------
+
+.. code-block:: c++
+
+   double OMXPlayerAudio::GetCacheTotal()   // メインスレッド, ロックなし
+   {
+     if(m_decoder)
+       return m_decoder->GetCacheTotal();
+
+音声の形式が変わると、音声スレッドが ``delete m_decoder`` して作り直す
+
+.. code-block:: text
+
+   T0: GetCacheTotal: if (m_decoder)
+   T0: m_decoder を再読み込み
+   T1: CloseDecoder: delete m_decoder; m_decoder=NULL
+   T1: CloseAudioCodec -> OpenAudioCodec ...
+   T0: m_decoder->GetCacheTotal()      ← use-after-free
+
+作り直しに失敗すると、再試行で **NULL を参照**
+
+→ 音声形式が途中で変わるストリーム (TV 録画、IPTV) で **落ちる**
+
+モデル E: シーク
+----------------
+
+.. code-block:: text
+
+   映像 (E3): シーク前のパケットがシーク後にデコードされる
+     T1: pop pkt1 -> T0: Flush -> T0: Reset: m_flush=false (ロックなし)
+     -> T1: Decode(pkt1)
+
+   音声 (E2): シーク後の最初のパケットが捨てられる
+     T0: Flush (スレッドはパケットなし) -> T0: AddPacket(3)
+     -> T1: pop pkt3 (m_flush=True) -> T1: flush で破棄 pkt3
+
+落ちはしないが、シーク直後の再生が乱れる
+
+修正と検証結果
+--------------
+
+* ``m_decoder`` 用の小さな mutex
+
+  * 初期化してから公開、ロックの下で外してから ``delete``
+  * getter / setter はロックの下で使う
+
+* 作り直しに失敗したらパケットを捨てる
+* pop したときに ``m_flush = false``、``Reset()`` では触らない
+
+.. list-table::
+   :header-rows: 1
+
+   * -
+     - 現行
+     - 修正版
+   * - 映像 (E1-E4)
+     - E3 違反
+     - ○
+   * - 音声 (E1-E4)
+     - E2 違反
+     - ○
+   * - 音声デコーダ (F1, F2)
+     - UAF, NULL 参照
+     - ○
+
 まとめ
 ======
 
@@ -309,9 +393,12 @@ omxplayer への影響
    * - 層
      - 問題
      - 不定クラッシュとの関係
-   * - omxplayer
+   * - omxplayer (NetBSD パッチ)
      - Keyboard のデータ競合、EOF 時の未初期化読み出し
-     - **最有力**
+     - **有力**
+   * - omxplayer (上流と共通)
+     - 音声デコーダの解放後使用、シーク時のパケットの扱い
+     - **有力** (音声形式が変わるストリーム)
    * - userland ↔ カーネル
      - EINTR 時に BLOCKING 転送が重複、waiter キーが p_pid
      - 起動時ハングの原因になりうる
@@ -322,7 +409,8 @@ omxplayer への影響
 学んだこと
 ----------
 
-* **移植で書き換えた部分** に問題が集中していた
+* **移植で書き換えた部分** を疑うのは効率がよい
+* ただし **上流のコードも安全とは限らない** (調査 3)
 * **OS の意味論の違い** (copyout のタイミング、p_pid と LWP) は読むだけでは見落としやすい
 * 形式手法は **100 行のスクリプト** からでも始められる
 * 修正案も同じモデルで検査できる
@@ -333,10 +421,11 @@ omxplayer への影響
 ----
 
 * 修正した omxplayer とカーネルを実機で長時間テスト
-* 映像・音声・字幕スレッドも同じ方法で検査
-* NetBSD (send-pr) と pkgsrc に報告
+* 字幕スレッドも同じ方法で検査
+* NetBSD (send-pr)、pkgsrc、上流 (popcornmix/omxplayer) に報告
 
 検証スクリプト・パッチ・資料:
 
-* ``model_keyboard_input.py`` / ``model_keyboard_threads.py`` / ``model_vchiq_kernel.py``
+* ``model_keyboard_input.py`` / ``model_keyboard_threads.py``
+* ``model_vchiq_kernel.py`` / ``model_player_threads.py``
 * Python 3 の標準ライブラリだけで動きます
