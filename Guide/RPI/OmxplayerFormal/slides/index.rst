@@ -381,6 +381,48 @@ omxplayer への影響
      - UAF, NULL 参照
      - ○
 
+調査4: 字幕スレッド
+===================
+
+設計が違う: メッセージパッシング
+--------------------------------
+
+.. code-block:: text
+
+   main:  AddPacket / Flush / SetVisible / SetDelay ...
+            |  send(Push / Flush / SetDelay / DisplayText)
+            v
+        [ Mailbox (mutex + condition_variable) ]
+            |  receive
+            v
+   字幕スレッド: RenderLoop() のローカル変数だけで描画
+
+* 状態を **共有しない** → ロックなしで触る箇所がない
+* G-a: ベクタクロックでデータ競合を検査 → **違反なし**
+
+  * 最初は競合が出た → **検査器のバグ** による誤検出だった
+
+番兵の値が実際の値と衝突する
+----------------------------
+
+.. code-block:: c++
+
+   [&](Message::Flush&& args) {
+     subtitles = std::move(args.subtitles);   // 短くなることがある
+     prev_now = INT_MAX;                      // 番兵
+   },
+   ...
+   if(now < prev_now || (have_next && subtitles[next_index].stop <= now))
+
+.. code-block:: text
+
+   G-b: 現実的な時刻 (シークで戻る場合を含む)  → 違反なし (16 万状態)
+        時刻 now = INT_MAX を含めると          → subtitles の範囲外を読む
+
+* ``INT_MAX`` ミリ秒 = 約 **24.8 日** → 実際には起きない潜在的な弱点
+* 修正: 番兵の代わりに ``need_reset`` フラグ → 違反なし
+* ついでに: 字幕ごとに ``COMXOverlayText`` がリーク → 解放する
+
 まとめ
 ======
 
@@ -399,6 +441,9 @@ omxplayer への影響
    * - omxplayer (上流と共通)
      - 音声デコーダの解放後使用、シーク時のパケットの扱い
      - **有力** (音声形式が変わるストリーム)
+   * - omxplayer 字幕
+     - 番兵の衝突 (24.8 日)、メモリリーク
+     - なし
    * - userland ↔ カーネル
      - EINTR 時に BLOCKING 転送が重複、waiter キーが p_pid
      - 起動時ハングの原因になりうる
@@ -411,6 +456,8 @@ omxplayer への影響
 
 * **移植で書き換えた部分** を疑うのは効率がよい
 * ただし **上流のコードも安全とは限らない** (調査 3)
+* **設計で安全性が変わる**: 共有する映像・音声 vs メッセージパッシングの字幕
+* 反例が出たら **モデルと検査器も疑う** (調査 4)
 * **OS の意味論の違い** (copyout のタイミング、p_pid と LWP) は読むだけでは見落としやすい
 * 形式手法は **100 行のスクリプト** からでも始められる
 * 修正案も同じモデルで検査できる
@@ -421,11 +468,10 @@ omxplayer への影響
 ----
 
 * 修正した omxplayer とカーネルを実機で長時間テスト
-* 字幕スレッドも同じ方法で検査
 * NetBSD (send-pr)、pkgsrc、上流 (popcornmix/omxplayer) に報告
 
 検証スクリプト・パッチ・資料:
 
 * ``model_keyboard_input.py`` / ``model_keyboard_threads.py``
-* ``model_vchiq_kernel.py`` / ``model_player_threads.py``
+* ``model_vchiq_kernel.py`` / ``model_player_threads.py`` / ``model_subtitles.py``
 * Python 3 の標準ライブラリだけで動きます

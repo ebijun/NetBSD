@@ -124,7 +124,8 @@ CBMC, TLA+ (TLC), SPIN などのツールが使えればそれが一番ですが
      - Keyboard の入力処理 (モデル A)
    * - インターリーブの全探索 + ベクタクロック
      - スレッド間で同期なしの同時アクセス (データ競合) があるか
-     - Keyboard スレッドとメインスレッド (モデル B)、映像・音声スレッド (モデル E, F)
+     - Keyboard スレッドとメインスレッド (モデル B)、映像・音声スレッド (モデル E, F)、
+       字幕スレッド (モデル G)
    * - プロトコルの状態機械モデル
      - カーネルとユーザ空間の取り決め (契約) が守られるか
      - VCHIQ の ioctl (モデル C, D)
@@ -520,6 +521,91 @@ EOF を待つ → ``Close``」と動くときの全インターリーブを探�
 修正で新しく増えたエラーがないことを確認しました。
 NetBSD 上でのビルドはまだ確認していません。
 
+調査 4: 字幕スレッド
+--------------------
+
+設計の違い: メッセージパッシング
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+字幕スレッド (``OMXPlayerSubtitles``) は、映像・音声スレッドとは作りが違います。
+
+* 描画用の状態 (字幕のリスト ``subtitles``、次に表示する位置 ``next_index``、
+  レンダラ) は、``RenderLoop()`` の **ローカル変数** だけで持つ
+* メインスレッドとは、ロック付きのメールボックス (``utils/Mailbox.h``) で
+  **メッセージをやり取りするだけ** (``Push``, ``Flush``, ``SetDelay``, ``DisplayText`` など)
+
+映像・音声スレッドで問題になった「ロックなしで共有オブジェクトを触る」箇所がありません。
+
+モデル G-a: データ競合
+~~~~~~~~~~~~~~~~~~~~~~
+
+コードからメインスレッドと字幕スレッドの共有変数へのアクセスを抜き出し、
+mutex の解放→獲得と、スレッドの生成・join を同期辺として、
+ベクタクロックでデータ競合を調べました。結果は **違反なし** です。
+
+.. note::
+
+   最初の実行では ``messages_`` の競合が報告されました。
+   調べると、モデル検査器が 2 つのスレッドの次の状態を作るときに
+   ロックの状態を共有してしまう **検査器側のバグ** による誤検出でした。
+   反例が出たら、まずモデルと検査器を疑うことも大切です。
+
+モデル G-b: 描画ループのロジック
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+描画ループは、字幕のリストが変わったときなどに ``prev_now = INT_MAX`` という
+**番兵の値** を入れ、次の反復で ``now < prev_now`` となることを利用して計算し直します。
+
+.. code-block:: c++
+
+   [&](Message::Flush&& args)
+   {
+     subtitles = std::move(args.subtitles);   // リストが短くなることがある
+     prev_now = INT_MAX;
+   },
+   ...
+   if(now < prev_now || (have_next && subtitles[next_index].stop <= now))
+     Reset(now);
+
+メインスレッドの操作 (字幕パケットの追加、シーク、表示の切り替え、ストリームや外部字幕の切り替え、
+遅延の変更、OSD 表示) が送るメッセージと、描画ループの反復 (時刻は非決定的に選び、
+シークで戻る場合も含む) を組み合わせて探索し、次を検査しました。
+
+* G1: ``subtitles[next_index]`` を読むとき ``next_index < subtitles.size()``
+* G2: ``Reset()`` で使う ``upper_bound()`` の前提 (``subtitles`` が ``stop`` の昇順)
+
+結果:
+
+* 現実的な時刻の範囲では **違反なし**
+* 時刻 ``now`` が ``INT_MAX`` になると番兵と区別できず、
+  短くなったリストの **範囲外を読む** (G1 違反)
+
+時刻はミリ秒なので、``INT_MAX`` になるのは再生位置が約 24.8 日を超えたときだけです。
+実際には起きない **潜在的な弱点** ですが、番兵の値が実際の値と衝突しうる、という典型的なパターンです。
+
+.. literalinclude:: OmxplayerFormal/result_subtitles.txt
+   :language: text
+
+コードを読んで見つけたこと
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* ``GetTextLines()`` が ``GetOverlay()`` で受け取ったオブジェクトを解放していない。
+  字幕パケットごとに数百バイトのメモリリーク (落ちる原因にはならない)
+* ``assert`` で止まる箇所はない
+  (字幕のデコードは常に ``OC_OVERLAY`` を返す。OSD がオンなら字幕は必ず Open される)
+
+修正
+~~~~
+
+* 番兵の値の代わりに ``need_reset`` フラグを使う
+* ``GetTextLines()`` で受け取ったオブジェクトを解放する
+
+修正版のモデルでは、時刻に ``INT_MAX`` を含めても違反はありませんでした。
+
+.. literalinclude:: OmxplayerFormal/patch-OMXPlayerSubtitles.cpp
+   :language: diff
+   :caption: patches/patch-OMXPlayerSubtitles.cpp
+
 修正カーネルのビルド
 --------------------
 
@@ -638,6 +724,9 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
    * - omxplayer (上流と共通の映像・音声スレッド)
      - シーク時に古いパケットをデコードする / 新しいパケットを捨てる
      - 落ちはしないが、シーク直後の再生が乱れる
+   * - omxplayer (上流と共通の字幕スレッド)
+     - 番兵 ``INT_MAX`` の衝突 (約 24.8 日で起きる)、字幕ごとのメモリリーク
+     - なし。メッセージパッシングでデータ競合もない
    * - userland ↔ カーネル
      - EINTR 時に ``mode = WAITING`` が copyout されず、BLOCKING 転送が重複する。
        waiter のキーが p_pid
@@ -660,13 +749,16 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
   100 行程度のスクリプトでも、反例が具体的なトレースで出るのは強力。
 * **修正案も同じモデルで検査** できるので、直したつもりで別の問題を
   作っていないかを確かめられる (例: copyout だけ直すと C2 違反が出る)。
+* **設計で安全性は大きく変わる**。状態を共有する映像・音声スレッドには
+  落ちるバグがあり、メッセージパッシングの字幕スレッドにはなかった。
+* 反例が出たら **モデルと検査器も疑う**。
+  調査 4 の最初の反例は、検査器のバグによる誤検出だった。
 
 今後
 ~~~~~
 
 * 修正した omxplayer とカーネルを実機で長時間動かして確認する
-* 字幕スレッド (``OMXPlayerSubtitles``) も同じ方法で検査する
-* 映像・音声スレッドの修正を上流 (popcornmix/omxplayer) に報告する
+* 映像・音声・字幕スレッドの修正を上流 (popcornmix/omxplayer) に報告する
 * カーネルの修正を NetBSD に報告する (send-pr)
 * pkgsrc の omxplayer の修正を pkgsrc に報告する
 
@@ -681,6 +773,7 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
    python3 model_keyboard_threads.py
    python3 model_vchiq_kernel.py
    python3 model_player_threads.py
+   python3 model_subtitles.py
 
 モデル A: Keyboard の入力処理
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -704,6 +797,12 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. literalinclude:: OmxplayerFormal/model_player_threads.py
+   :language: python
+
+モデル G: 字幕スレッド
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: OmxplayerFormal/model_subtitles.py
    :language: python
 
 参照したソース
