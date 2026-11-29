@@ -1,0 +1,35 @@
+#### モデルC: BLOCKING バルク転送 + シグナル (QUEUE_BULK_* ioctl)
+== Linux 版ドライバ (参考)  [スレッド1, シグナル最大2]: 22 状態
+   違反なし (C1-C4 成立)
+== Linux 版ドライバ (参考)  [スレッド2, シグナル最大2]: 273 状態
+   違反なし (C1-C4 成立)
+== NetBSD 現行  [スレッド1, シグナル最大2]: 24 状態
+   違反: C1: 同一要求の転送が 2 回キューされた (重複転送)
+      反例: T0:ioctl(BLOCKING) bulk0 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk0(T0) を転送完了 -> T0:ioctl(BLOCKING) キュー前にシグナル->EINTR->RETRY -> T0:ioctl(BLOCKING) bulk1 をキュー
+   違反: C1: 同一要求の転送が 3 回キューされた (重複転送)
+      反例: T0:ioctl(BLOCKING) bulk0 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk0(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk2 をキュー
+   違反: C3: デッドロック (完了しない重複転送をスレッドが永久に待つ)
+      反例: T0:ioctl(BLOCKING) bulk0 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk0(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk2 をキュー
+   違反: C4: bulk_waiter がリーク
+      反例: T0:ioctl(BLOCKING) bulk0 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk0(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk2 をキュー
+== NetBSD 現行  [スレッド2, シグナル最大2]: 399 状態
+   違反: C1: 同一要求の転送が 2 回キューされた (重複転送)
+      反例: T1:ioctl(BLOCKING) bulk0 をキュー -> VC: bulk0(T1) を転送完了 -> T1:成功で復帰 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk1(T0) を転送完了 -> T0:ioctl(BLOCKING) キュー前にシグナル->EINTR->RETRY -> T0:ioctl(BLOCKING) bulk2 をキュー
+   違反: C1: 同一要求の転送が 3 回キューされた (重複転送)
+      反例: T1:ioctl(BLOCKING) bulk0 をキュー -> VC: bulk0(T1) を転送完了 -> T1:成功で復帰 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk1(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk2 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk3 をキュー
+   違反: C3: デッドロック (完了しない重複転送をスレッドが永久に待つ)
+      反例: T1:ioctl(BLOCKING) bulk0 をキュー -> VC: bulk0(T1) を転送完了 -> T1:成功で復帰 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk1(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk2 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk3 をキュー
+   違反: C4: bulk_waiter がリーク
+      反例: T1:ioctl(BLOCKING) bulk0 をキュー -> VC: bulk0(T1) を転送完了 -> T1:成功で復帰 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> VC: bulk1(T0) を転送完了 -> T0:ioctl(BLOCKING) bulk2 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (copyout されず mode=BLOCKING のまま) -> T0:ioctl(BLOCKING) bulk3 をキュー
+== NetBSD + copyout だけ直した場合  [スレッド1, シグナル最大2]: 22 状態
+   違反なし (C1-C4 成立)
+== NetBSD + copyout だけ直した場合  [スレッド2, シグナル最大2]: 313 状態
+   違反: C2: 他スレッドの転送完了で戻った (自分のバッファは DMA 中のまま)
+      反例: T1:ioctl(BLOCKING) bulk0 をキュー -> T1:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (ユーザに反映) -> VC: bulk0(T1) を転送完了 -> T0:ioctl(BLOCKING) bulk1 をキュー -> T0:転送待ち中にシグナル->waiter 保存, pargs->mode=WAITING, EINTR (ユーザに反映) -> VC: bulk1(T0) を転送完了 -> T0:ioctl(W) resume waiter(bulk0) -> T0: bulk0(T1 の転送)の完了で成功復帰
+== NetBSD 修正案 (lwp キー+自動再開)  [スレッド1, シグナル最大2]: 16 状態
+   違反なし (C1-C4 成立)
+== NetBSD 修正案 (lwp キー+自動再開)  [スレッド2, シグナル最大2]: 147 状態
+   違反なし (C1-C4 成立)
+#### モデルD: AWAIT_COMPLETION / completion_thread
+== NetBSD 現行: 16376 経路
+   違反なし (D1-D3 成立)

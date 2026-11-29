@@ -1,0 +1,9 @@
+== 現行コード: 56 個のインターリーブを網羅探索
+   データ競合: m_action
+      反例トレース: main:spawn -> kbd:m_keymap(W) -> kbd:m_action(W) -> main:m_action(W)
+   データ競合: m_keymap
+      反例トレース: main:spawn -> kbd:m_keymap(W) -> kbd:m_action(W) -> kbd:m_dbus_name(R) -> main:m_action(W) -> main:m_keymap(W)
+   データ競合: m_dbus_name
+      反例トレース: main:spawn -> kbd:m_keymap(W) -> kbd:m_action(W) -> kbd:m_dbus_name(R) -> main:m_action(W) -> main:m_keymap(W) -> main:m_dbus_name(W)
+== 修正版: 4 個のインターリーブを網羅探索
+   データ競合なし

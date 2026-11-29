@@ -41,6 +41,7 @@
  RPI/RPIupdate2026
  OSC/OSC2026
  RPI
+ RPI/OmxplayerFormal
  Pkgsrc/chatgpt
  latexpdf
  Place/intro

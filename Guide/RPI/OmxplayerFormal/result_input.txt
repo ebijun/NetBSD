@@ -1,0 +1,11 @@
+== 現行コード: 3072 経路を網羅探索
+   違反: P1: 未初期化の ch[0] を m_keymap の添字に使用
+      反例: select=ready, FIONREAD=0, getchar=[]
+   違反: P1: 未初期化の nb を読んだ (ioctl 失敗)
+      反例: select=ready, FIONREAD=fail, getchar=[]
+   違反: P3: 入力なしで m_keymap[ゴミ値] が要素を挿入しうる
+      反例: select=ready, FIONREAD=0, getchar=[]
+   違反: P4: 入力なしでゴミ値(=前回のキーの残骸など)に対応するアクションを送りうる
+      反例: select=ready, FIONREAD=0, getchar=[]
+== 修正版: 3072 経路を網羅探索
+   違反なし (P1-P4 すべて成立)
