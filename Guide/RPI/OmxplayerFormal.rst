@@ -124,7 +124,7 @@ CBMC, TLA+ (TLC), SPIN などのツールが使えればそれが一番ですが
      - Keyboard の入力処理 (モデル A)
    * - インターリーブの全探索 + ベクタクロック
      - スレッド間で同期なしの同時アクセス (データ競合) があるか
-     - Keyboard スレッドとメインスレッド (モデル B)
+     - Keyboard スレッドとメインスレッド (モデル B)、映像・音声スレッド (モデル E, F)
    * - プロトコルの状態機械モデル
      - カーネルとユーザ空間の取り決め (契約) が守られるか
      - VCHIQ の ioctl (モデル C, D)
@@ -390,6 +390,136 @@ NetBSD では件数 (``count``) と残りバッファ数 (``msgbufcount``) が
 
 userland 側や ioctl の ABI を変えずに済むのが利点です。
 
+調査 3: 映像・音声スレッド
+--------------------------
+
+調査 1・2 は NetBSD 向けに書き換えた部分を対象にしました。
+調査 3 では、上流 (Linux 版) と共通のコードである映像・音声のデコードスレッド
+(``OMXPlayerVideo`` / ``OMXPlayerAudio``) を同じ方法で調べました。
+
+スレッドの構造
+~~~~~~~~~~~~~~
+
+* メインスレッドが ``AddPacket()`` でパケットをキューに入れ、
+  映像・音声スレッドが ``Process()`` で取り出してデコードする
+* ロックはキュー用の ``m_lock`` とデコーダ用の ``m_lock_decoder`` の 2 つ
+* シークするとメインスレッドが ``Flush()`` でキューを空にし、
+  ``m_flush`` フラグでスレッドが持っているパケットを捨てさせる
+* 音声は、再生中に形式 (チャンネル数、サンプルレートなど) が変わると、
+  音声スレッドがデコーダ (``m_decoder``) を ``delete`` して作り直す
+
+小さなスレッド・インタプリタ
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+調査 1 のモデル B より複雑な同期 (mutex、条件変数、join) を扱うため、
+各スレッドを命令列として書き、全インターリーブを探索する小さなインタプリタを作りました。
+条件変数は POSIX の仕様どおり **spurious wakeup** (理由のない起床) も起きるものとしています。
+
+.. code-block:: python
+
+   w = Prog()
+   w.label("L0")
+   w.add(lock("m"))
+   enter, reacq = cond_wait_if(lambda s, t: not (s["stop"] or s["abort"])
+                               and not s["queue"], "m", "キュー空")
+   w.add(enter); w.add(reacq)
+   ...
+
+モデル E: シーク時のパケットの扱い
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+メインスレッドが「パケット 1, 2 を追加 → シーク (``Flush``) → パケット 3, 4 を追加 →
+EOF を待つ → ``Close``」と動くときの全インターリーブを探索しました。
+
+* E1: デッドロックしない
+* E2: シーク後に追加したパケットはちょうど 1 回デコードされる
+* E3: シーク前のパケットは ``Flush`` の後にデコードされない
+* E4: 全パケットがちょうど 1 回解放される
+
+見つかった問題:
+
+* **映像 (E3)**: シークの後にメインスレッドが呼ぶ ``Reset()`` が、
+  ロックなしで ``m_flush = false`` にする。
+  シークの瞬間にスレッドが持っていた **古いパケットが、シーク後にデコード** される。
+* **音声 (E2)**: スレッドがパケットを持っていないときにシークすると
+  ``m_flush`` が残り、**シーク後の最初のパケットが捨てられる**。
+
+どちらも落ちはしませんが、シーク直後の映像や音声が乱れる原因になります。
+
+モデル F: 音声デコーダの寿命
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+メインスレッドは 20ms ごとに ``GetCacheTotal()`` を呼びます。中身は次のとおりで、ロックを取っていません。
+
+.. code-block:: c++
+
+   double OMXPlayerAudio::GetCacheTotal()
+   {
+     if(m_decoder)
+       return m_decoder->GetCacheTotal();
+     ...
+
+一方、音声スレッドは形式が変わると ``CloseDecoder()`` で ``m_decoder`` を ``delete`` し、作り直します。
+作り直しに失敗すると ``Decode()`` が false を返し、同じパケットで再試行します。
+
+* F1: 解放済みのオブジェクトを使わない
+* F2: NULL を参照しない
+
+見つかった問題 (いずれもプロセスが落ちる):
+
+* **F1**: ``if(m_decoder)`` の確認の後に音声スレッドが ``delete`` すると、
+  **解放済みのデコーダのメソッドを呼ぶ** (use-after-free、7 手の反例)
+* **F2**: 確認の後に ``m_decoder`` が NULL になり、**NULL を参照する**
+* **F2**: 作り直しに失敗した後の再試行で、**NULL の** ``m_pAudioCodec`` / ``m_decoder`` **を参照する**
+
+音声の形式が途中で変わるのは、TV の録画や IPTV のストリーム
+(AC3 の 5.1ch と 2ch の切り替えなど) でよく起きます。
+「ストリームによって、ときどき落ちる」という症状と合います。
+
+結果
+~~~~
+
+.. literalinclude:: OmxplayerFormal/result_player.txt
+   :language: text
+
+修正
+~~~~
+
+* ``m_decoder`` を守る小さな mutex (``m_lock_decoder_ptr``) を追加する
+
+  * デコーダは初期化が終わってから、ロックの下で公開する
+  * 外すときはロックの下で NULL にしてから、ロックの外で ``delete`` する
+  * メインスレッドから呼ぶ getter / setter はロックの下で使う
+
+* 作り直しに失敗した後はパケットを捨て、デコーダに触らない
+  (メインスレッドは ``Error()`` を見て終了する)
+* パケットをキューから取り出すときに ``m_flush = false`` にし、
+  ``Reset()`` では ``m_flush`` に触らない
+
+修正版も同じモデルで検査し、E1〜E4、F1・F2 のすべてが成立しました。
+モデル F の修正版は、パッチのとおりに「外すときと公開するときだけ短くロックを取る」形で書いています。
+
+.. literalinclude:: OmxplayerFormal/patch-OMXPlayerAudio.cpp
+   :language: diff
+   :caption: patches/patch-OMXPlayerAudio.cpp
+
+.. literalinclude:: OmxplayerFormal/patch-OMXPlayerAudio.h
+   :language: diff
+   :caption: patches/patch-OMXPlayerAudio.h
+
+.. literalinclude:: OmxplayerFormal/patch-OMXPlayerVideo.cpp
+   :language: diff
+   :caption: patches/patch-OMXPlayerVideo.cpp
+
+コンパイルの確認
+~~~~~~~~~~~~~~~~
+
+カーネルのときの教訓から、パッチを当てたファイルがコンパイルできるかも確かめました。
+ただし Ubuntu の ffmpeg は omxplayer が使う ffmpeg3 より新しく、
+元のコードからもエラーが出ます。そこで **修正前と修正後のファイルで出るエラーを比べ**、
+修正で新しく増えたエラーがないことを確認しました。
+NetBSD 上でのビルドはまだ確認していません。
+
 修正カーネルのビルド
 --------------------
 
@@ -501,7 +631,13 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
      - 不定クラッシュとの関係
    * - omxplayer (pkgsrc パッチ)
      - Keyboard スレッドのデータ競合、EOF 時の未初期化変数の読み出しとビジーループ
-     - **最有力**。``std::map`` / ``std::string`` の同時書き込みはヒープ破壊になる
+     - **有力**。``std::map`` / ``std::string`` の同時書き込みはヒープ破壊になる
+   * - omxplayer (上流と共通の音声スレッド)
+     - 形式変更時の ``m_decoder`` の解放後使用と NULL 参照
+     - **有力**。音声形式が途中で変わるストリームで落ちる
+   * - omxplayer (上流と共通の映像・音声スレッド)
+     - シーク時に古いパケットをデコードする / 新しいパケットを捨てる
+     - 落ちはしないが、シーク直後の再生が乱れる
    * - userland ↔ カーネル
      - EINTR 時に ``mode = WAITING`` が copyout されず、BLOCKING 転送が重複する。
        waiter のキーが p_pid
@@ -514,7 +650,9 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 ~~~~~~~~~~
 
 * **移植で書き換えた部分を疑う** のは効率がよい。
-  今回見つかった問題はすべて NetBSD 向けに書き換えた部分にあった。
+  調査 1・2 で見つかった問題は NetBSD 向けに書き換えた部分にあった。
+* ただし **上流のコードも安全とは限らない**。
+  調査 3 では、Linux でも使われているコードからプロセスが落ちるバグが見つかった。
 * **OS の意味論の違い** (ioctl の copyout のタイミング、p_pid と LWP) は、
   コードを一行ずつ読んでも見落としやすい。
   「環境」をモデルとして明示的に書くと、ずれが反例として現れる。
@@ -527,7 +665,8 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 ~~~~~
 
 * 修正した omxplayer とカーネルを実機で長時間動かして確認する
-* 映像・音声・字幕スレッド (上流コード) も同じ方法で検査する
+* 字幕スレッド (``OMXPlayerSubtitles``) も同じ方法で検査する
+* 映像・音声スレッドの修正を上流 (popcornmix/omxplayer) に報告する
 * カーネルの修正を NetBSD に報告する (send-pr)
 * pkgsrc の omxplayer の修正を pkgsrc に報告する
 
@@ -541,6 +680,7 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
    python3 model_keyboard_input.py
    python3 model_keyboard_threads.py
    python3 model_vchiq_kernel.py
+   python3 model_player_threads.py
 
 モデル A: Keyboard の入力処理
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -558,6 +698,12 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. literalinclude:: OmxplayerFormal/model_vchiq_kernel.py
+   :language: python
+
+モデル E/F: 映像・音声スレッド
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. literalinclude:: OmxplayerFormal/model_player_threads.py
    :language: python
 
 参照したソース
