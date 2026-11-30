@@ -1,0 +1,25 @@
+#### モデルE: パケットキューと Flush (シーク)
+== OMXPlayerVideo 現行: 3082 状態
+   違反: E3: シーク前の pkt1 が Flush 後にデコードされた
+      反例 (18 手): T0: AddPacket(1) -> T1: pop pkt1 (m_flush=False) -> T0: AddPacket(2) -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了 -> T0: Reset: m_flush=false (ロックなし) -> T1: Decode(pkt1) -> T0: AddPacket(3) -> T1: pop pkt3 (m_flush=False) -> T1: Decode(pkt3) -> T0: AddPacket(4) -> T1: pop pkt4 (m_flush=False) -> T1: Decode(pkt4) -> T0: Close: m_bAbort=true -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了
+   違反: E3: シーク前の pkt2 が Flush 後にデコードされた
+      反例 (20 手): T0: AddPacket(1) -> T1: pop pkt1 (m_flush=False) -> T1: Decode(pkt1) -> T0: AddPacket(2) -> T1: pop pkt2 (m_flush=False) -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了 -> T0: Reset: m_flush=false (ロックなし) -> T1: Decode(pkt2) -> T0: AddPacket(3) -> T1: pop pkt3 (m_flush=False) -> T1: Decode(pkt3) -> T0: AddPacket(4) -> T1: pop pkt4 (m_flush=False) -> T1: Decode(pkt4) -> T0: Close: m_bAbort=true -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了
+== OMXPlayerVideo 修正版: 2223 状態
+   違反なし
+== OMXPlayerAudio 現行: 2691 状態
+   違反: E2: シーク後の pkt3 がデコードされない (0 回)
+      反例 (19 手): T0: AddPacket(1) -> T1: pop pkt1 (m_flush=False) -> T1: Decode(pkt1) -> T0: AddPacket(2) -> T1: pop pkt2 (m_flush=False) -> T1: Decode(pkt2) -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了 -> T0: AddPacket(3) -> T1: pop pkt3 (m_flush=True) -> T1: flush で破棄 pkt3 -> T0: AddPacket(4) -> T1: pop pkt4 (m_flush=False) -> T1: Decode(pkt4) -> T0: Close: m_bAbort=true -> T0: Flush: m_flush_requested=true -> T0: Flush: m_flush=true, キューを解放 -> T0: Flush 完了
+== OMXPlayerAudio 修正版: 2223 状態
+   違反なし
+#### モデルF: 音声デコーダの寿命 (形式変更)
+== OMXPlayerAudio 現行: 441 状態
+   違反: F1: 解放済みの m_decoder->GetCacheTotal() を呼んだ (use-after-free)
+      反例 (7 手): T0: Error()? -> 次へ -> T0: GetCacheTotal: if (m_decoder) -> T0: m_decoder を再読み込み -> T1: CloseDecoder: delete m_decoder; m_decoder=NULL -> T1: CloseAudioCodec -> T1: OpenAudioCodec 失敗 -> m_player_error=false -> T0: m_decoder->GetCacheTotal()
+   違反: F2: if(m_decoder) の後に NULL になった m_decoder を参照
+      反例 (7 手): T0: Error()? -> 次へ -> T0: GetCacheTotal: if (m_decoder) -> T1: CloseDecoder: delete m_decoder; m_decoder=NULL -> T1: CloseAudioCodec -> T1: OpenAudioCodec 失敗 -> m_player_error=false -> T0: m_decoder を再読み込み -> T0: m_decoder->GetCacheTotal()
+   違反: F2: 再試行の Decode で m_decoder (NULL) を参照
+      反例 (5 手): T1: CloseDecoder: delete m_decoder; m_decoder=NULL -> T1: CloseAudioCodec -> T1: OpenAudioCodec 成功 -> T1: OpenDecoder 失敗 -> Decode は false -> T1: Process: 同じパケットで Decode を再試行
+   違反: F2: 再試行の Decode で m_pAudioCodec (NULL) を参照
+      反例 (4 手): T1: CloseDecoder: delete m_decoder; m_decoder=NULL -> T1: CloseAudioCodec -> T1: OpenAudioCodec 失敗 -> m_player_error=false -> T1: Process: 同じパケットで Decode を再試行
+== OMXPlayerAudio 修正版: 289 状態
+   違反なし

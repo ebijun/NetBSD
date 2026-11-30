@@ -1,0 +1,21 @@
+#### G-a: メインスレッドと字幕スレッドのデータ競合
+== Mailbox 経由の通信: 3719 状態
+   違反なし
+#### G-b: 描画ループのロジック
+== 時刻 0..20 (シークで戻る場合を含む), 5 手: 162154 状態
+   違反なし
+== 時刻に INT_MAX を含めた場合, 4 手: 17600 状態
+   違反: G1: subtitles[0] の範囲外アクセス (size=0, stale 判定)
+      反例: main:('DisplayText',) -> render(t=2147483647,0) -> main:('SetVisible', False) -> render: 時刻 0 -> 2147483647 で反復
+   違反: G1: subtitles[1] の範囲外アクセス (size=0, stale 判定)
+      反例: render(t=2147483647,2147483647) -> render(t=2147483647,0) -> main:('SetVisible', False) -> render: 時刻 0 -> 2147483647 で反復
+   違反: G1: subtitles[1] の範囲外アクセス (size=1, stale 判定)
+      反例: render(t=2147483647,0) -> main:('SetUseExternal', False) -> main:('AddPacket', 0, 3, 1) -> render: 時刻 0 -> 2147483647 で反復
+   違反: G1: subtitles[2] の範囲外アクセス (size=0, TryPrepare)
+      反例: render(t=2147483647,2147483647) -> render(t=2147483647,2147483647) -> main:('SetVisible', False) -> render: 時刻 0 -> 2147483647 で反復
+   違反: G1: subtitles[2] の範囲外アクセス (size=1, TryPrepare)
+      反例: render(t=2147483647,2147483647) -> main:('SetUseExternal', False) -> main:('AddPacket', 0, 3, 1) -> render: 時刻 0 -> 2147483647 で反復
+== 修正版 (番兵の代わりに need_reset), 時刻 0..20, 5 手: 162154 状態
+   違反なし
+== 修正版, 時刻に INT_MAX を含めた場合, 4 手: 17567 状態
+   違反なし
