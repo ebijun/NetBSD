@@ -297,6 +297,25 @@ omxplayer への影響
 
 * 直して再ビルド 45 秒、警告 0 件 → ``netbsd.img`` (12.7 MB)
 
+実機で起動
+----------
+
+Raspberry Pi 3 Model B (2026-11-29)
+
+.. code-block:: text
+
+   NetBSD 11.99.11 (GENERIC) #0: Sun Nov 29 05:33:38 UTC 2026
+   vchiq0 at simplebus1: BCM2835 VCHIQ
+   vchiq: local ver 8 (min 3), remote ver 8.
+   vcaudio0 at vchiq0: auds
+   audio0 at vcaudio0: playback
+
+* ``vcgencmd version`` (root) → GPU ファームウェアの版を取得できた
+
+  * 一般ユーザーは失敗: ``/dev/vchiq`` が ``crw------- root wheel``
+
+* 修正した omxplayer の再生テストは **これから**
+
 調査3: 映像・音声スレッド
 =========================
 
@@ -467,7 +486,7 @@ omxplayer への影響
 今後
 ----
 
-* 修正した omxplayer とカーネルを実機で長時間テスト
+* 修正した omxplayer を実機で長時間テスト (カーネルは Pi 3 で起動を確認済み)
 * NetBSD (send-pr)、pkgsrc、上流 (popcornmix/omxplayer) に報告
 
 検証スクリプト・パッチ・資料:

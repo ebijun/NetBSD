@@ -702,6 +702,63 @@ Raspberry Pi のファームウェアは、FAT 領域 (NetBSD では ``/boot``) 
 起動しなかったときは、SD カードを別のマシンにつなぎ、
 FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 
+実機での起動確認
+~~~~~~~~~~~~~~~~
+
+2026-11-29 に、Raspberry Pi 3 Model B で修正カーネルが起動することを確認しました。
+dmesg から関係する行を抜き出します。
+
+.. code-block:: text
+
+   NetBSD 11.99.11 (GENERIC) #0: Sun Nov 29 05:33:38 UTC 2026
+   total memory = 948 MB
+   simplebus0 at armfdt0: Raspberry Pi 3 Model B Rev 1.2
+   cpu0 at cpus0: 600 MHz Cortex-A53 r0p4 (Cortex V8A core)
+   ...
+   vchiq0 at simplebus1: BCM2835 VCHIQ
+   ...
+   root on ld0a dumps on ld0b
+   vchiq0: interrupting on icu irq 66
+   vchiq: vchiq_init_state: slot_zero = 0xbb1e0000, is_master = 0
+   vchiq: local ver 8 (min 3), remote ver 8.
+   vcaudio0 at vchiq0: auds
+   audio0 at vcaudio0: playback
+
+* バージョン文字列が、ビルドしたカーネルと一致している
+* ``vchiq0`` が認識され、GPU ファームウェアとの通信が確立している
+  (``local ver 8 (min 3), remote ver 8``)
+* vchiq を経由する音声デバイス (``vcaudio0``, ``audio0``) も使えている
+
+dmesg には ``WARNING: 3 errors while detecting hardware`` (``syscon0``, ``mmcpwrseq0``, ``uhub0``) や
+``sdmmc0: direct I/O error 5`` も出ていました。修正したのは vchiq の ioctl の処理だけなので、
+これらは今回の修正とは関係ないと考えていますが、修正前のカーネルの dmesg とは比べていません。
+
+次に、vchiq の ioctl を実際に使う ``vcgencmd`` で、GPU ファームウェアの版を取得しました。
+
+.. code-block:: text
+
+   $ vcgencmd version
+   VCHI initialization failed
+   $ su
+   # vcgencmd version
+   Feb 11 2026 18:31:36
+   Copyright (c) 2012 Broadcom
+   version ce768004a1c9657e60b33b0cc413d8e07320cb0d (clean) (release) (start)
+
+* root では成功し、修正したドライバで ioctl のやり取りが動いている
+* 一般ユーザーで失敗するのは、``/dev/vchiq`` が ``crw------- root wheel`` で
+  root 以外は開けないため (今回の修正とは関係ない)。omxplayer も同じく root が必要
+
+.. note::
+
+   一般ユーザーで使う場合は、例えば ``chgrp wheel /dev/vchiq; chmod 660 /dev/vchiq``
+   のように権限を与えます。そのグループのユーザーが GPU と直接やり取りできるようになるので、
+   どのグループに許可するかは使い方に合わせて決めてください。
+
+まだ確認していないのは、修正した omxplayer を実機でビルドして再生すること、
+特に今回直した経路 (起動時の ``blank_background()``、シーク、音声形式の変化、
+stdin が端末でない場合) を通すことです。
+
 まとめ
 ------
 
@@ -757,7 +814,8 @@ FAT 領域の ``netbsd.img.old`` を ``netbsd.img`` に戻します。
 今後
 ~~~~~
 
-* 修正した omxplayer とカーネルを実機で長時間動かして確認する
+* 修正した omxplayer を実機でビルドし、長時間動かして確認する
+  (修正カーネルは Raspberry Pi 3 Model B で起動を確認済み)
 * 映像・音声・字幕スレッドの修正を上流 (popcornmix/omxplayer) に報告する
 * カーネルの修正を NetBSD に報告する (send-pr)
 * pkgsrc の omxplayer の修正を pkgsrc に報告する
