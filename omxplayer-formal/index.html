@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+
+<html lang="ja" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>NetBSD 上の omxplayer 不定クラッシュを形式手法で調べる</title>
+    <link rel="stylesheet" type="text/css" href="_static/revealjs/dist/reveal.css?v=d4488b42" />
+    <link rel="stylesheet" href="_static/revealjs/dist/theme/white.css" type="text/css" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=365f3555" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+  </head><body>
+    <div class="reveal">
+        <div class="slides" role="main">
+            <section >
+<section >
+<h1>NetBSD 上の omxplayer 不定クラッシュを形式手法で調べる</h1>
+<p>Raspberry Pi + pkgsrc + 小さなモデル検査器</p>
+<aside class="notes">omxplayer が NetBSD でときどき落ちる問題を、
+アプリ・ライブラリ・カーネルの3層にわたって調べた話です。</aside></section>
+</section>
+<section >
+<section >
+<h2>問題</h2>
+</section>
+<section >
+<h3>omxplayer がときどき落ちる</h3>
+<ul class="simple">
+<li><p>Raspberry Pi の GPU (VideoCore IV) で動画を再生するプレイヤー</p></li>
+<li><p>pkgsrc <code class="docutils literal notranslate"><span class="pre">multimedia/omxplayer</span></code> (<code class="docutils literal notranslate"><span class="pre">NetBSD-*-earm*hf</span></code> 専用)</p></li>
+<li><p>NetBSD で使っていると <strong>不定に落ちる</strong></p>
+<ul>
+<li><p>再現条件が分からない</p></li>
+<li><p>Linux (Raspbian) では大量に使われているのに</p></li>
+</ul>
+</li>
+</ul>
+</section>
+<section >
+<h3>ソフトウェアの 3 層</h3>
+<pre data-id="id2"><code data-trim data-noescape class="text">+----------------------------------------------+
+| omxplayer (C++, pthreads)                    |
+|   Keyboard / 映像 / 音声 / 字幕 スレッド      |
++----------------------------------------------+
+| raspberrypi-userland                         |
+|   libopenmaxil, libEGL, libvchiq_arm ...     |
++------------------ ioctl(2) ------------------+
+| NetBSD カーネル  sys/external/bsd/vchiq       |
++----------------------------------------------+
+| VideoCore IV (GPU ファームウェア)             |
++----------------------------------------------+</code></pre>
+</section>
+<section >
+<h3>どこを疑うか</h3>
+<p>Linux では落ちない → <strong>NetBSD 向けに書き換えた部分</strong> を疑う</p>
+<ul class="simple">
+<li><p>pkgsrc の <code class="docutils literal notranslate"><span class="pre">patches/patch-*</span></code></p></li>
+<li><p>userland の <code class="docutils literal notranslate"><span class="pre">#ifdef</span> <span class="pre">__NetBSD__</span></code></p></li>
+<li><p>カーネルドライバの <code class="docutils literal notranslate"><span class="pre">XXXBSD</span></code> と Linux 互換層 <code class="docutils literal notranslate"><span class="pre">vchi_bsd.c</span></code></p></li>
+</ul>
+</section>
+</section>
+<section >
+<section >
+<h2>手法</h2>
+</section>
+<section >
+<h3>小さなモデル検査器を自作</h3>
+<p>CBMC も TLA+ も SPIN も入っていない → <strong>Python で 100 行程度</strong></p>
+<ol class="arabic simple">
+<li><p>疑わしい箇所を <strong>状態遷移</strong> として書く</p></li>
+<li><p>OS の振る舞いを <strong>非決定的な選択</strong> にする</p>
+<ul class="simple">
+<li><p>システムコールの結果、シグナル、スレッドの実行順序</p></li>
+</ul>
+</li>
+<li><p>すべての選択肢を <strong>網羅的に探索</strong></p></li>
+<li><p><strong>性質</strong> が破れたら <strong>反例 (トレース)</strong> を出す</p></li>
+</ol>
+</section>
+<section >
+<h3>使った 3 つの技法</h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>技法</p></th>
+<th class="head"><p>適用先</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>有界モデル検査 (環境の全列挙)</p></td>
+<td><p>Keyboard の入力処理 (A)</p></td>
+</tr>
+<tr class="row-odd"><td><p>インターリーブ全探索 + ベクタクロック</p></td>
+<td><p>Keyboard のデータ競合 (B)</p></td>
+</tr>
+<tr class="row-even"><td><p>プロトコルの状態機械</p></td>
+<td><p>VCHIQ の ioctl 契約 (C, D)</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section >
+<h3>環境の仕様はソースから取る</h3>
+<ul class="simple">
+<li><p>POSIX: <code class="docutils literal notranslate"><span class="pre">select()</span></code> は失敗時に fd 集合を <strong>変更しない</strong></p></li>
+<li><p>NetBSD <code class="docutils literal notranslate"><span class="pre">sys_generic.c</span></code>: ioctl 引数の <code class="docutils literal notranslate"><span class="pre">copyout</span></code> は
+<code class="docutils literal notranslate"><span class="pre">error</span> <span class="pre">==</span> <span class="pre">0</span></code> のときだけ</p></li>
+<li><p>NetBSD <code class="docutils literal notranslate"><span class="pre">vchi_bsd.c</span></code>: <code class="docutils literal notranslate"><span class="pre">down_interruptible()</span></code> は
+<code class="docutils literal notranslate"><span class="pre">cv_wait_sig()</span></code> → シグナルで <code class="docutils literal notranslate"><span class="pre">-EINTR</span></code></p></li>
+</ul>
+<aside class="notes">モデルの質は「環境」をどれだけ正確に書けるかで決まります。</aside></section>
+</section>
+<section >
+<section >
+<h2>調査1: Keyboard スレッド</h2>
+</section>
+<section >
+<h3>pkgsrc のパッチ後のコード</h3>
+<pre data-id="pkgsrc"><code data-trim data-noescape class="c++">int Keyboard::Hit() {
+  select(FD_SETSIZE, &amp;fds, NULL, NULL, &amp;timeo); // 戻り値を見ない
+  return FD_ISSET(STDIN_FILENO, &amp;fds);
+}
+void Keyboard::Process() {
+  while (!m_bStop) {
+    int ch[8];          // 初期化なし
+    int chnum, nb;      // 初期化なし
+    if (Hit() == 0) continue;
+    ioctl(STDIN_FILENO, FIONREAD, &amp;nb);   // 戻り値を見ない
+    for (chnum = 0; chnum &lt; nb &amp;&amp; chnum &lt; 8; chnum++)
+      ch[chnum] = getchar();
+    if (m_keymap[ch[0]] != 0)   // operator[] は要素を挿入する
+      send_action(m_keymap[ch[0]]);
+  }
+}</code></pre>
+</section>
+<section >
+<h3>モデル A: 入力処理</h3>
+<p><code class="docutils literal notranslate"><span class="pre">select</span></code> × <code class="docutils literal notranslate"><span class="pre">FIONREAD</span></code> × <code class="docutils literal notranslate"><span class="pre">getchar</span></code> の結果を全列挙 (3072 経路)</p>
+<pre data-id="a"><code data-trim data-noescape class="text">違反: P1: 未初期化の ch[0] を m_keymap の添字に使用
+   反例: select=ready, FIONREAD=0, getchar=[]
+違反: P1: 未初期化の nb を読んだ (ioctl 失敗)
+違反: P3: 入力なしで m_keymap[ゴミ値] が要素を挿入しうる
+違反: P4: 入力なしでゴミ値に対応するアクションを送りうる</code></pre>
+<p><code class="docutils literal notranslate"><span class="pre">FIONREAD</span> <span class="pre">=</span> <span class="pre">0</span></code> は <strong>stdin が EOF</strong> のとき</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">/dev/null</span></code>、閉じたパイプ、ssh 切断で現実に起きる</p></li>
+<li><p>前回のキーを送り続ける + map が膨らむ + CPU 100%</p></li>
+</ul>
+</section>
+<section >
+<h3>モデル B: データ競合</h3>
+<pre data-id="b"><code data-trim data-noescape class="c++">m_keyboard = new Keyboard();          // コンストラクタ内でスレッド起動
+m_keyboard-&gt;setKeymap(keymap);        // std::map を代入
+m_keyboard-&gt;setDbusName(m_dbus_name); // std::string を代入</code></pre>
+<pre data-id="b"><code data-trim data-noescape class="text">データ競合: m_keymap
+  main:spawn -&gt; kbd:m_keymap(W) -&gt; ... -&gt; main:m_keymap(W)
+データ競合: m_dbus_name
+データ競合: m_action</code></pre>
+<p><code class="docutils literal notranslate"><span class="pre">std::map</span></code> の同時書き換え → 赤黒木の破壊 → <strong>ヒープ破壊で不定に落ちる</strong></p>
+</section>
+<section >
+<h3>修正</h3>
+<ul class="simple">
+<li><p>スレッドは設定の後に <code class="docutils literal notranslate"><span class="pre">Start()</span></code> で起動</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ch</span></code> / <code class="docutils literal notranslate"><span class="pre">nb</span></code> を初期化、<code class="docutils literal notranslate"><span class="pre">select</span></code> / <code class="docutils literal notranslate"><span class="pre">ioctl</span></code> の戻り値を確認</p></li>
+<li><p>EOF なら読み取りをやめる</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">m_keymap.find()</span></code> で挿入しない</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">m_action</span></code> は <code class="docutils literal notranslate"><span class="pre">std::atomic&lt;int&gt;</span></code></p></li>
+<li><p>シグナルハンドラでは端末設定を戻すだけ</p></li>
+</ul>
+<p><strong>同じモデルで修正版を検査 → 違反なし</strong></p>
+</section>
+</section>
+<section >
+<section >
+<h2>調査2: VCHIQ のカーネル契約</h2>
+</section>
+<section >
+<h3>Linux と NetBSD の ioctl の違い</h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Linux</p></th>
+<th class="head"><p>NetBSD</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>戻り値</p></td>
+<td><p>正の値 (サイズ) を返せる</p></td>
+<td><p>0 か errno</p></td>
+</tr>
+<tr class="row-odd"><td><p>引数の書き戻し</p></td>
+<td><p>ドライバが直接書く</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">error</span> <span class="pre">==</span> <span class="pre">0</span></code> のときだけ <code class="docutils literal notranslate"><span class="pre">copyout</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<pre data-id="linux-netbsd-ioctl"><code data-trim data-noescape class="c">/* sys/kern/sys_generic.c */
+if (error == 0 &amp;&amp; (com&amp;IOC_OUT) &amp;&amp; size) {
+        error = copyout(data, SCARG(uap, data), zero_size(size));</code></pre>
+</section>
+<section >
+<h3>BLOCKING バルク転送 + シグナル</h3>
+<p>カーネル:</p>
+<ol class="arabic simple">
+<li><p>転送をキューに入れて完了を待つ</p></li>
+<li><p>シグナル → waiter を <strong>p_pid をキーに</strong> 保存</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pargs-&gt;mode</span> <span class="pre">=</span> <span class="pre">WAITING</span></code> と書いて <code class="docutils literal notranslate"><span class="pre">EINTR</span></code></p></li>
+</ol>
+<p>userland:</p>
+<pre data-id="blocking"><code data-trim data-noescape class="c">#define RETRY(r,x) do { r = x; } while ((r == -1) &amp;&amp; (errno == EINTR))</code></pre>
+<p>NetBSD では <code class="docutils literal notranslate"><span class="pre">mode</span> <span class="pre">=</span> <span class="pre">WAITING</span></code> が <strong>届かない</strong>
+→ BLOCKING のまま <strong>同じ転送を再発行</strong></p>
+</section>
+<section >
+<h3>モデル C: 反例</h3>
+<pre data-id="c"><code data-trim data-noescape class="text">== NetBSD 現行 [スレッド1]
+違反: C1 同一要求の転送が 2 回キューされた
+違反: C3 デッドロック
+   T0: bulk0 をキュー
+-&gt; T0: 待ち中にシグナル, mode=WAITING (copyout されず)
+-&gt; VC: bulk0 を転送完了
+-&gt; T0: ioctl(BLOCKING) bulk1 をキュー   ← 重複
+-&gt; (bulk1 は誰も読まない) 永久に待つ</code></pre>
+</section>
+<section >
+<h3>copyout だけ直すと?</h3>
+<pre data-id="copyout"><code data-trim data-noescape class="text">== NetBSD + copyout だけ直した場合 [スレッド2]
+違反: C2 他スレッドの転送完了で戻った
+   T1: bulk0 をキュー -&gt; T1: シグナル, waiter 保存 (key=pid)
+-&gt; T0: bulk1 をキュー -&gt; T0: シグナル, waiter 保存 (key=pid)
+-&gt; T0: ioctl(WAITING) resume waiter(bulk0)  ← T1 のもの
+-&gt; T0: bulk0 の完了で成功復帰 (自分のバッファは DMA 中)</code></pre>
+<p>NetBSD では <strong>全スレッドが同じ p_pid</strong></p>
+</section>
+<section >
+<h3>修正案と検証結果</h3>
+<ul class="simple">
+<li><p>waiter のキーを <strong>LWP</strong> (<code class="docutils literal notranslate"><span class="pre">l_lid</span></code>) にする</p></li>
+<li><p>同じ LWP が同じ BLOCKING 要求を再発行したら、保存した waiter を再開</p></li>
+<li><p>userland と ABI は変更不要</p></li>
+</ul>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>変種</p></th>
+<th class="head"><p>C1 重複</p></th>
+<th class="head"><p>C2 取り違え</p></th>
+<th class="head"><p>C3 デッドロック</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Linux 版</p></td>
+<td><p>○</p></td>
+<td><p>○</p></td>
+<td><p>○</p></td>
+</tr>
+<tr class="row-odd"><td><p>NetBSD 現行</p></td>
+<td><p>✕</p></td>
+<td><p>○</p></td>
+<td><p>✕</p></td>
+</tr>
+<tr class="row-even"><td><p>copyout だけ修正</p></td>
+<td><p>○</p></td>
+<td><p>✕</p></td>
+<td><p>○</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>修正案</strong></p></td>
+<td><p>○</p></td>
+<td><p>○</p></td>
+<td><p>○</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section >
+<h3>omxplayer への影響</h3>
+<ul class="simple">
+<li><p>起動時の <code class="docutils literal notranslate"><span class="pre">blank_background()</span></code> が BLOCKING 転送を使う</p>
+<ul>
+<li><p>起きると <strong>起動時のハング</strong> (4 バイトなので確率は低い)</p></li>
+</ul>
+</li>
+<li><p>再生中の OpenMAX / EGL は CALLBACK モード</p>
+<ul>
+<li><p>EINTR はキュー投入前だけ → 再発行しても安全</p></li>
+</ul>
+</li>
+<li><p>AWAIT_COMPLETION (モデル D, 16376 経路) は問題なし</p></li>
+</ul>
+<p>→ 本物のバグだが <strong>再生中のクラッシュの主因ではなさそう</strong></p>
+</section>
+<section >
+<h3>修正カーネルをビルド</h3>
+<pre data-id="id11"><code data-trim data-noescape class="sh">./build.sh -U -u -j4 -m evbarm -a earmv7hf tools kernel=GENERIC</code></pre>
+<ul class="simple">
+<li><p>Ubuntu 上でクロスビルド: tools + kernel で約 13 分</p></li>
+<li><p>1 回目は <strong>コンパイルエラー</strong> (関数を構造体の定義より前に置いた)</p>
+<ul>
+<li><p>モデル検査で確かめたのは <strong>ロジックだけ</strong></p></li>
+<li><p>コードとして正しいかは別に確かめる必要がある</p></li>
+</ul>
+</li>
+<li><p>直して再ビルド 45 秒、警告 0 件 → <code class="docutils literal notranslate"><span class="pre">netbsd.img</span></code> (12.7 MB)</p></li>
+</ul>
+</section>
+<section >
+<h3>実機で起動</h3>
+<p>Raspberry Pi 3 Model B (2026-11-29)</p>
+<pre data-id="id12"><code data-trim data-noescape class="text">NetBSD 11.99.11 (GENERIC) #0: Sun Nov 29 05:33:38 UTC 2026
+vchiq0 at simplebus1: BCM2835 VCHIQ
+vchiq: local ver 8 (min 3), remote ver 8.
+vcaudio0 at vchiq0: auds
+audio0 at vcaudio0: playback</code></pre>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">vcgencmd</span> <span class="pre">version</span></code> (root) → GPU ファームウェアの版を取得できた</p>
+<ul>
+<li><p>一般ユーザーは失敗: <code class="docutils literal notranslate"><span class="pre">/dev/vchiq</span></code> が <code class="docutils literal notranslate"><span class="pre">crw-------</span> <span class="pre">root</span> <span class="pre">wheel</span></code></p></li>
+</ul>
+</li>
+<li><p>修正した omxplayer の再生テストは <strong>これから</strong></p></li>
+</ul>
+</section>
+</section>
+<section >
+<section >
+<h2>調査3: 映像・音声スレッド</h2>
+</section>
+<section >
+<h3>上流のコードも調べる</h3>
+<ul class="simple">
+<li><p>調査 1・2 は NetBSD 向けに書き換えた部分</p></li>
+<li><p>調査 3 は <strong>Linux と共通</strong> の <code class="docutils literal notranslate"><span class="pre">OMXPlayerVideo</span></code> / <code class="docutils literal notranslate"><span class="pre">OMXPlayerAudio</span></code></p></li>
+</ul>
+<pre data-id="id14"><code data-trim data-noescape class="text">main:   AddPacket() --push--&gt; [ queue ] --pop--&gt; Process(): Decode()
+        Flush() (シーク)                          映像 / 音声スレッド
+        GetCacheTotal() (20ms ごと)</code></pre>
+<ul class="simple">
+<li><p>mutex 2 つ + 条件変数 → <strong>小さなスレッド・インタプリタ</strong> を書いて全探索</p></li>
+<li><p>条件変数は <strong>spurious wakeup</strong> もありにする (POSIX の仕様どおり)</p></li>
+</ul>
+</section>
+<section >
+<h3>モデル F: 音声デコーダの寿命</h3>
+<pre data-id="f"><code data-trim data-noescape class="c++">double OMXPlayerAudio::GetCacheTotal()   // メインスレッド, ロックなし
+{
+  if(m_decoder)
+    return m_decoder-&gt;GetCacheTotal();</code></pre>
+<p>音声の形式が変わると、音声スレッドが <code class="docutils literal notranslate"><span class="pre">delete</span> <span class="pre">m_decoder</span></code> して作り直す</p>
+<pre data-id="f"><code data-trim data-noescape class="text">T0: GetCacheTotal: if (m_decoder)
+T0: m_decoder を再読み込み
+T1: CloseDecoder: delete m_decoder; m_decoder=NULL
+T1: CloseAudioCodec -&gt; OpenAudioCodec ...
+T0: m_decoder-&gt;GetCacheTotal()      ← use-after-free</code></pre>
+<p>作り直しに失敗すると、再試行で <strong>NULL を参照</strong></p>
+<p>→ 音声形式が途中で変わるストリーム (TV 録画、IPTV) で <strong>落ちる</strong></p>
+</section>
+<section >
+<h3>モデル E: シーク</h3>
+<pre data-id="e"><code data-trim data-noescape class="text">映像 (E3): シーク前のパケットがシーク後にデコードされる
+  T1: pop pkt1 -&gt; T0: Flush -&gt; T0: Reset: m_flush=false (ロックなし)
+  -&gt; T1: Decode(pkt1)
+
+音声 (E2): シーク後の最初のパケットが捨てられる
+  T0: Flush (スレッドはパケットなし) -&gt; T0: AddPacket(3)
+  -&gt; T1: pop pkt3 (m_flush=True) -&gt; T1: flush で破棄 pkt3</code></pre>
+<p>落ちはしないが、シーク直後の再生が乱れる</p>
+</section>
+<section >
+<h3>修正と検証結果</h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">m_decoder</span></code> 用の小さな mutex</p>
+<ul>
+<li><p>初期化してから公開、ロックの下で外してから <code class="docutils literal notranslate"><span class="pre">delete</span></code></p></li>
+<li><p>getter / setter はロックの下で使う</p></li>
+</ul>
+</li>
+<li><p>作り直しに失敗したらパケットを捨てる</p></li>
+<li><p>pop したときに <code class="docutils literal notranslate"><span class="pre">m_flush</span> <span class="pre">=</span> <span class="pre">false</span></code>、<code class="docutils literal notranslate"><span class="pre">Reset()</span></code> では触らない</p></li>
+</ul>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>現行</p></th>
+<th class="head"><p>修正版</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>映像 (E1-E4)</p></td>
+<td><p>E3 違反</p></td>
+<td><p>○</p></td>
+</tr>
+<tr class="row-odd"><td><p>音声 (E1-E4)</p></td>
+<td><p>E2 違反</p></td>
+<td><p>○</p></td>
+</tr>
+<tr class="row-even"><td><p>音声デコーダ (F1, F2)</p></td>
+<td><p>UAF, NULL 参照</p></td>
+<td><p>○</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section >
+<section >
+<h2>調査4: 字幕スレッド</h2>
+</section>
+<section >
+<h3>設計が違う: メッセージパッシング</h3>
+<pre data-id="id17"><code data-trim data-noescape class="text">main:  AddPacket / Flush / SetVisible / SetDelay ...
+         |  send(Push / Flush / SetDelay / DisplayText)
+         v
+     [ Mailbox (mutex + condition_variable) ]
+         |  receive
+         v
+字幕スレッド: RenderLoop() のローカル変数だけで描画</code></pre>
+<ul class="simple">
+<li><p>状態を <strong>共有しない</strong> → ロックなしで触る箇所がない</p></li>
+<li><p>G-a: ベクタクロックでデータ競合を検査 → <strong>違反なし</strong></p>
+<ul>
+<li><p>最初は競合が出た → <strong>検査器のバグ</strong> による誤検出だった</p></li>
+</ul>
+</li>
+</ul>
+</section>
+<section >
+<h3>番兵の値が実際の値と衝突する</h3>
+<pre data-id="id18"><code data-trim data-noescape class="c++">[&amp;](Message::Flush&amp;&amp; args) {
+  subtitles = std::move(args.subtitles);   // 短くなることがある
+  prev_now = INT_MAX;                      // 番兵
+},
+...
+if(now &lt; prev_now || (have_next &amp;&amp; subtitles[next_index].stop &lt;= now))</code></pre>
+<pre data-id="id18"><code data-trim data-noescape class="text">G-b: 現実的な時刻 (シークで戻る場合を含む)  → 違反なし (16 万状態)
+     時刻 now = INT_MAX を含めると          → subtitles の範囲外を読む</code></pre>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">INT_MAX</span></code> ミリ秒 = 約 <strong>24.8 日</strong> → 実際には起きない潜在的な弱点</p></li>
+<li><p>修正: 番兵の代わりに <code class="docutils literal notranslate"><span class="pre">need_reset</span></code> フラグ → 違反なし</p></li>
+<li><p>ついでに: 字幕ごとに <code class="docutils literal notranslate"><span class="pre">COMXOverlayText</span></code> がリーク → 解放する</p></li>
+</ul>
+</section>
+</section>
+<section >
+<section >
+<h2>まとめ</h2>
+</section>
+<section >
+<h3>分かったこと</h3>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>層</p></th>
+<th class="head"><p>問題</p></th>
+<th class="head"><p>不定クラッシュとの関係</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>omxplayer (NetBSD パッチ)</p></td>
+<td><p>Keyboard のデータ競合、EOF 時の未初期化読み出し</p></td>
+<td><p><strong>有力</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>omxplayer (上流と共通)</p></td>
+<td><p>音声デコーダの解放後使用、シーク時のパケットの扱い</p></td>
+<td><p><strong>有力</strong> (音声形式が変わるストリーム)</p></td>
+</tr>
+<tr class="row-even"><td><p>omxplayer 字幕</p></td>
+<td><p>番兵の衝突 (24.8 日)、メモリリーク</p></td>
+<td><p>なし</p></td>
+</tr>
+<tr class="row-odd"><td><p>userland ↔ カーネル</p></td>
+<td><p>EINTR 時に BLOCKING 転送が重複、waiter キーが p_pid</p></td>
+<td><p>起動時ハングの原因になりうる</p></td>
+</tr>
+<tr class="row-even"><td><p>AWAIT_COMPLETION</p></td>
+<td><p>なし</p></td>
+<td><p>―</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section >
+<h3>学んだこと</h3>
+<ul class="simple">
+<li><p><strong>移植で書き換えた部分</strong> を疑うのは効率がよい</p></li>
+<li><p>ただし <strong>上流のコードも安全とは限らない</strong> (調査 3)</p></li>
+<li><p><strong>設計で安全性が変わる</strong>: 共有する映像・音声 vs メッセージパッシングの字幕</p></li>
+<li><p>反例が出たら <strong>モデルと検査器も疑う</strong> (調査 4)</p></li>
+<li><p><strong>OS の意味論の違い</strong> (copyout のタイミング、p_pid と LWP) は読むだけでは見落としやすい</p></li>
+<li><p>形式手法は <strong>100 行のスクリプト</strong> からでも始められる</p></li>
+<li><p>修正案も同じモデルで検査できる</p>
+<ul>
+<li><p>「copyout だけ直す」と別のバグ (C2) が出ることが分かった</p></li>
+</ul>
+</li>
+</ul>
+</section>
+<section >
+<h3>今後</h3>
+<ul class="simple">
+<li><p>修正した omxplayer を実機で長時間テスト (カーネルは Pi 3 で起動を確認済み)</p></li>
+<li><p>NetBSD (send-pr)、pkgsrc、上流 (popcornmix/omxplayer) に報告</p></li>
+</ul>
+<p>検証スクリプト・パッチ・資料:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">model_keyboard_input.py</span></code> / <code class="docutils literal notranslate"><span class="pre">model_keyboard_threads.py</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">model_vchiq_kernel.py</span></code> / <code class="docutils literal notranslate"><span class="pre">model_player_threads.py</span></code> / <code class="docutils literal notranslate"><span class="pre">model_subtitles.py</span></code></p></li>
+<li><p>Python 3 の標準ライブラリだけで動きます</p></li>
+</ul>
+</section>
+</section>
+
+        </div>
+    </div>
+    
+    <script src="_static/revealjs/dist/reveal.js"></script>
+    
+    
+      <script src="_static/revealjs/plugin/notes/notes.js"></script>
+      
+    
+    <script>
+        var revealjsConfig = new Object();
+        Object.assign(revealjsConfig, {"width": 1280, "height": 720, "hash": true, "slideNumber": "c/t", "transition": "none", "scrollActivationWidth": null});
+        
+        
+        
+          revealjsConfig.plugins = [
+            RevealNotes,
+          ];
+        
+        // More info https://github.com/hakimel/reveal.js#configuration
+        Reveal.initialize(revealjsConfig);
+    </script>
+
+  </body>
+</html>
