@@ -42,7 +42,7 @@ Makefile 内のバージョンをあげます。
 
 ::
 
- DISTNAME=       nono-1.8.3
+ DISTNAME=       nono-1.8.5
 
 チェックサム作成
 ------------------
@@ -51,11 +51,12 @@ Makefile 内のバージョンをあげます。
 
  % make makesum
 
- drwxr-xr-x  2 jun  wheel   512 Jul 26 00:04 CVS
- -rw-r--r--  1 jun  wheel    54 May 14  2024 DESCR
- -rw-r--r--  1 jun  wheel  1202 Jul 26 00:04 Makefile
- -rw-r--r--  1 jun  wheel   357 Nov  2  2025 PLIST
- -rw-r--r--  1 jun  wheel   350 Jul 26 00:04 distinfo
+ drwxr-xr-x  2 jun  wheel   512 Nov 23 21:21 CVS
+ -rw-r--r--  1 jun  wheel    54 Aug 31 05:13 DESCR
+ -rw-r--r--  1 jun  wheel  1249 Nov 23 21:21 Makefile
+ -rw-r--r--  1 jun  wheel   357 Aug 31 05:13 PLIST
+ -rw-r--r--  1 jun  wheel   350 Nov 23 21:21 distinfo
+ -rw-r--r--  1 jun  wheel   506 Aug 31 05:25 options.mk
 
 make package して動作を確認します。
   
@@ -83,21 +84,21 @@ commit
 
  cvs commit 
 
- nono: update to 1.8.3.
+ 1.8.5 (2026/11/23)
 
- add options.mk for alsa and pulseaudio 
-  https://gist.github.com/tsutsui/4d2f78d001871479e7e5a68695606952
- 
- 1.8.3 (2026/08/29)
- 
- build(New): "Migrated to C++17."
- m68030(Fix): "Fix access to the cache-inhibited area. This fixes the issue where 4.4BSD failed to boot since ver 1.6.6."
- vm(Fix): "Fix and adjust "out of tune" mark on SSG monitor."
- vm(Update): "In CLI app, power-off sequence on the system port also makes power button off on X68030."
- debugger(Fix): "Fix branch information for DJNZ on HD64180."
- debugger(Fix): "Fix mnemonic of LD r,(IX+d) / LD (IX+d),r where r is H/L on HD64180."
- debugger(New): "Implement bt command."
- vm(Update): "MSX-DOS mode now can pass command line arguments to the guest command." 
+ vm(Update): "Change the default settings in NWS-1750."
+ vm(Fix): "Make several fixes to mainbus access in NWS-1750."
+ vm(Fix): "Disable burst transfers in NWS-1750."
+ vm(Fix): "Fix the timer control port access in NWS-1750."
+ vm(Fix): "Make several fixes to frame buffer operations in NWS-1750."
+ vm(Fix): "Fix stack pointer in X68030 Pluto-X boot loader."
+ vm(Fix): "Fix a few glyphs used in serial console emulation."
+ GUI(Update): "Implement hostkey, hostmouse log."
+ GUI(Update): "Support 68030 long format in the page table monitor."
+ app(Update): "Support a.out (NMAGIC) in -X option."
+ app(Update): "Support loading a.out files by -X option in NWS-1750."
+ debugger(Fix): "Show 680x0 32-bit displacement as unsigned."
+
 
 doc をcommit します
 ---------------------
@@ -107,9 +108,9 @@ doc をcommit します。
 
 ::
 
- doc: Updated emulators/nono to 1.8.3
+ doc: Updated emulators/nono to 1.8.5
  
  cvs diff -u CHANGES-2026
  
-        Updated emulators/nono to 1.8.3 [jun 2026-08-31]
+        Updated emulators/nono to 1.8.5 [jun 2026-11-23]
 

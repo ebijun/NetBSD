@@ -23,15 +23,15 @@
  :maxdepth: 3
  :numbered:
 
- www.netbsd.org/NetBSD-11.0
- www.netbsd.org/pkgsrc-2026Q2.rst
- Place/hiroshima.rst
+ www.netbsd.org/NetBSD-11.1
+ www.netbsd.org/pkgsrc-2026Q3
+ Place/okinawa
  www.netbsd.org/about
  www.netbsd.org/ports.rst
  www.netbsd.org/pkgsrc-intro
  www.netbsd.org/commit-guidelines
  www.netbsd.org/security
- www.netbsd.org/application-procedure.rst
+ www.netbsd.org/application-procedure
  Pkgsrc/nono
  stable-diffusion.cpp
  Pkgsrc/cflags

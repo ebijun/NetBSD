@@ -48,6 +48,8 @@ RaspberryPIのNetBSDイメージについて
  2026/4/30,11.99.5,5.1.2,,3.5.6,,OSC名古屋,https://mail-index.netbsd.org/port-arm/2026/04/30/msg009599.html
  2026/6/24,11.99.6,,3.9.4nb8,3.5.7,,OSC北海道,https://mail-index.netbsd.org/port-arm/2026/06/23/msg009623.html
  2026/8/29,11.99.7,5.1.2nb1,3.9.5nb1,,ruby34,ODC,https://mail-index.netbsd.org/port-arm/2026/08/25/msg009651.html
+ 2026/10/21,11.99.9,5.1.2nb4,3.9.5nb4,,,OSC長岡,https://mail-index.netbsd.org/port-arm/2026/10/21/msg009700.html
+ 2026/12/01,11.99.11,,,,harfbuzz15,OSC沖縄,https://mail-index.netbsd.org/port-arm/2026/12/02/msg009751.html
   年月,NetBSD,mikutter,mlterm,OpenSSL,ネタ,OSC,URL
 
 OSCはほぼ毎月のように日本各地で行われています。

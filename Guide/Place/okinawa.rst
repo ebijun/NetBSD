@@ -1,5 +1,5 @@
 .. 
- Copyright (c) 2014-2025 Jun Ebihara All rights reserved.
+ Copyright (c) 2014-2026 Jun Ebihara All rights reserved.
  Redistribution and use in source and binary forms, with or without
  modification, are permitted provided that the following conditions
  are met:
@@ -51,7 +51,9 @@ Maps:
  2017 Okinawa,6/17,100,14,沖縄県市町村自治会館
  2018 Okinawa,6/16,80,12,沖縄コンベンションセンター
  2019 Okinawa,4/20,100,11,沖縄県市町村自治会館
- 2025 Okinawa,11/29,,,SAKURA innobase Okinawa
+ 2025 Okinawa,11/29,52,,SAKURA innobase Okinawa
+ 2026 Okinawa,12/5,,,沖縄県市町村自治会館
+
 
 観光ガイドバックナンバー 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -63,6 +65,7 @@ https://github.com/ebijun/osc-demo　にあります。
  :widths: 20 30 80
 
  No,イベント,URL
+ 237,OSC2026沖縄,http://www.re.soum.co.jp/~jun/OSC2025okinawa.pdf
  221,OSC2025沖縄,http://www.re.soum.co.jp/~jun/OSC2025okinawa.pdf
  141,OSC2019沖縄,http://www.re.soum.co.jp/~jun/OSC2019okinawa.pdf
  125,OSC2018沖縄,http://www.re.soum.co.jp/~jun/OSC2018okinawa.pdf
@@ -80,6 +83,7 @@ togetterまとめ
 .. csv-table::
  :widths: 80 80
 
+ OSC2026沖縄 NetBSDブース展示の記録,https://posfie.com/@ebijun/p/cD97eBj
  OSC2025沖縄 NetBSDブース展示の記録,https://posfie.com/@ebijun/p/NgePtcK
  OSC2019沖縄 NetBSDブース展示の記録,https://posfie.com/@ebijun/p/YGCEert
  OSC2018沖縄 NetBSDブース展示の記録,https://togetter.com/li/1237675
@@ -96,7 +100,9 @@ togetterまとめ
 .. csv-table::
  :widths: 60 30 60
 
- NAHA LOCAL BREWERIES' GARDEN,牧志,希望ヶ丘公園 13:00-20:00
+ ミュージック パンチ レコード,前島2-22-32 13:00-18:00
+ あさぎ華麗,久茂地,喫茶くりすたる裏 11:00-14:30
+ NAHA LOCAL BREWERIES' GARDEN,牧志,希望ヶ丘公園 2026/11/21-22
  HEAVY SASORI BREWING,牧志,17:00-24:00 那覇市牧志3-9-14-2
  ウォルフブロイ,首里,13:00-19:30
  MAHOWBREW,安里,330沿い 18:00-23:00
@@ -107,7 +113,6 @@ togetterまとめ
  市場の古本屋ウララ,牧志公設市場,『市場のことば、本の声』
  COFFEEpotohoto,栄町市場,珈琲豆焙煎販売。毎年1個スタンプを押す。
  桜坂劇場,国際通り,マッツミケルセン 女性の休日
- バッカスの胃袋,国際通り,旧ヘリオスパブビール各種。15:00-23:00/24:00 3F?
  豚々ジャッキー,久米,11:30-14:00 17:00-21:00
  とんかつ小やじ,松尾,11:00-20:00
  コザ麦酒工房,沖縄市,火～土 17:00-23:30 (金土は0:00まで)
@@ -145,6 +150,54 @@ togetterまとめ
  やっぱりステーキ2nd,美栄橋,AM11:00-AM7:00まで営業
  CONTE,首里城,11:00-17:00 県産豚のロースト
  言事堂,松尾,古書店。長野県 諏訪市末広5-18 に移転
+
+2025年
+----------
+
+.. image::  ../Picture/2025/11/29/IMG20251129104220.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129104908.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129104921.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129104954.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129105108.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129110752.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129110758.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129113505.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129120909.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125126.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125206.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125208.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125211.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125217.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125220.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125251.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129130016.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129130025.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129130520.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129135909.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129174534.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129140003.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129140010.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129143001.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129144809.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129162405.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129162409.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129172708.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129173504.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129174413.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129181254.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129181410.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129181553.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129182258.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129182547.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129105102.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129125157.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129134353.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129134425.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129135923.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129140304.jpg
+.. image::  ../Picture/2025/11/29/IMG20251129140308.jpg
+
+
 
 2019年
 ----------

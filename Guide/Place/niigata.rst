@@ -56,7 +56,8 @@ Maps:
  2022 Nagaoka,11/12,40,,オンライン開催 KOF会場から休憩時間にリモート参加
  2023 Niigata,11/25,37,15,ほんぽーと新潟市立中央図書館
  2024 Nagaoka,10/12,93,14,長岡技術科学大学
- 2025 Niigata,10/4,,,新潟国際情報大学　新潟中央キャンパス
+ 2025 Niigata,10/4,30,8,新潟国際情報大学　新潟中央キャンパス
+ 2026 Nagaoka,11/21,,,米百俵プレイス ミライエ長岡
 
 観光ガイドバックナンバー 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -68,6 +69,7 @@ https://github.com/ebijun/osc-demo　にあります。
  :widths: 20 30 80
 
  No,イベント,URL
+ 235,OSC2026長岡,http://www.re.soum.co.jp/~jun/OSC2026nagaoka.pdf
  216,OSC2025新潟,http://www.re.soum.co.jp/~jun/OSC2025niigata.pdf 
  203,OSC2024長岡,http://www.re.soum.co.jp/~jun/OSC2024nagaoka.pdf
  194,OSC2023新潟,http://www.re.soum.co.jp/~jun/OSC2023niigata.pdf
@@ -86,6 +88,7 @@ togetterまとめ
 .. csv-table::
  :widths: 80 80
 
+ OSC2026長岡 NetBSDブース展示の記録,https://posfie.com/@ebijun/p/8nPVQ43
  OSC2025新潟 NetBSDブース展示の記録,https://posfie.com/@ebijun/p/9uZIwuH
  OSC2024長岡 NetBSDブース展示の記録,https://togetter.com/li/2446541
  OSC2023新潟 NetBSDブース展示の記録,https://togetter.com/li/2260623
@@ -103,6 +106,8 @@ togetterまとめ
 .. csv-table::
  :widths: 60 30 60
 
+ 酒屋平成堂川崎店,川崎町,HEISEI BREWING 新潟県長岡市川崎町778-1
+ ハードオフ,長岡,長岡古正寺/長岡川崎/工具館長岡古正寺西店
  KONKRET,古町,上大川前通6番町1211-5三好マンション鏡橋105号
  04and_beer,古町,西堀前通8番町1523
  沼垂ビール,沼垂,ぬったりビール。ほんぽーと徒歩5分。土曜は13:00-21:00
@@ -151,6 +156,35 @@ togetterまとめ
  雑本堂,東坂之上町,古書 映画関連
  ハードオフ長岡古正寺店,イオン,技科大に行く途中にある重要店。工具館もある。 
  HEISEI BREWING,新保,10:00-19:00 タップルーム
+
+2025年
+---------------
+.. image::  ../Picture/2025/10/04/IMG20251004065415.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004092545.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004103314.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004103318.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004103321.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004105234.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004122019.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004134127.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135614.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135619.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135622.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135624.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135628.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135720.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004135722.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004142045.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004144740.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004144931.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004145047.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004145159.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004145201.jpg
+
+.. image::  ../Picture/2025/10/04/IMG20251004115200.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004120543.jpg
+.. image::  ../Picture/2025/10/04/IMG20251004122643.jpg
+
 
 2024年
 ---------------

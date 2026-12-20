@@ -35,6 +35,7 @@ Maps:
 .. csv-table::
  :widths: 70 70
 
+ 関西オープンフォーラム2026 BSDなひとときの記録, https://posfie.com/@ebijun/p/8nPVQ43
  オープンソースカンファレンス2026大阪展示の記録,https://posfie.com/@ebijun/p/Vfaj1UC
  関西オープンフォーラム2025 BSDなひとときの記録, https://posfie.com/@ebijun/p/poMBvId
  オープンソースカンファレンス2025大阪展示の記録,https://togetter.com/li/2496475
@@ -126,6 +127,7 @@ Maps:
 .. csv-table::
  :widths: 30 15 45
  
+ NetBSD+RaspberryPiで本物のPSGを鳴らすデモをOSC駆動の7日間で作った話,OSC2026大阪,https://speakerdeck.com/tsutsui/osc2026osaka
  今年もNetBSD環境を使ってPC-6001のPSG演奏デモを作った話,KOF2025,https://speakerdeck.com/tsutsui/kof2025
  GitHub Actionsを使ってNetBSDマイナー機種用のビルドテストCIを書いてみた話,OSC2025大阪,https://speakerdeck.com/tsutsui/osc2025osaka
  PC-6001のPSG演奏デモをなるべくNetBSD環境を使って作った話,KOF2024,https://speakerdeck.com/tsutsui/kof2024
@@ -157,6 +159,7 @@ Maps:
 .. csv-table::
  :widths: 15 15 60
 
+ 2026/1/31,大阪産業創造館,RPI+YM2149F
  2025/11/8,南港ATC,LUNA PC6001 RPI5
  2025/1/25,大阪産業創造館,UMAX Apus2000/200
  2024/11/8-9,南港ATC,LUNA PC-6001mkII
@@ -183,6 +186,52 @@ Maps:
  2005/10/28-29,大阪産業創造館,EWS4800/360AD ドリキャス+ISAバス　USL-5P
  2004/10-22-23,大阪産業創造館,XCAST ふきだしくん 
  2003/10/31-11/1,大阪産業創造館,XCAST トレバ
+
+2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. image::  ../Picture/2026/01/31/IMG20260131093435.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131094307.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131095310.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131095313.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131095314.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131095317.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131100731.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131102321.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131102419.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131102422.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131102432.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131102443.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131110445.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131114040.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131114043.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131114054.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131114055.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131114057.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131130729.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131140310.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131140318.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131140323.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141038.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141127.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141216.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141342.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141411.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141506.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131141953.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131150216.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131152504.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131152546.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131152727.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131154729.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131155958.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131192536.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131093502.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131095323.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131110430.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131170504.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131170621.jpg
+.. image::  ../Picture/2026/01/31/IMG20260131192516.jpg
 
 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

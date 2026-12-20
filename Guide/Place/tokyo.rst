@@ -30,7 +30,8 @@ Maps:
  https://github.com/ebijun/NetBSD/blob/master/Guide/Place/tokyo.rst
 
 東京でのオープンソースカンファレンス
--------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
 .. Github/NetBSD/Guide/OSC/OSC100.csv 更新
 
 .. csv-table::
@@ -73,19 +74,21 @@ Maps:
  2021 Spring,3/6-7,570,26,オンライン
  2021 Fall,10/22-23,350,18,オンライン
  2022 Spring,3/11-12,420,19,オンライン
- 2022 Fall,10/28-29,270,15,オンライン
- 2023 Spring,3/10-11,340,18,オンライン
- 2023 Spring,4/1,450,53,東京都立産業貿易センター台東館
- 2023 Fall,9/29-30,202,14,オンライン
- 2023 Fall,10/21,300,29,大田区産業プラザPIO
+ 2022 Online/Fall,10/28-29,270,15,オンライン
+ 2023 Online/Spring,3/10-11,340,18,オンライン
+ 2023 Tokyo/Spring,4/1,450,53,東京都立産業貿易センター台東館
+ 2023 Online/Fall,9/29-30,202,14,オンライン
+ 2023 Tokyo/Fall,10/21,300,29,大田区産業プラザPIO
  2024 Spring,3/1-2,312,20,オンライン
  2024 Spring,3/10,530,48,東京都立産業貿易センター台東館
- 2024 Fall,3/1-2,203,15,オンライン
- 2024 Fall,3/10,300,47,東京都立産業貿易センター台東館
- 2025 Spring,2/21-22,850,65,駒澤大学 駒沢キャンパス
- 2025 Fall,10/17-18,209,15,オンライン
- 2025 Fall,10/25,350,47,東京都立産業貿易センター台東館
- 2026 Spring,2/27-28,,,駒澤大学 駒沢キャンパス
+ 2024 Online/Fall,3/1-2,203,15,オンライン
+ 2024 Tokyo/Fall,3/10,300,47,東京都立産業貿易センター台東館
+ 2025 Tokyo/Spring,2/21-22,850,65,駒澤大学 駒沢キャンパス
+ 2025 Online/Fall,10/17-18,209,15,オンライン
+ 2025 Tokyo/Fall,10/25,350,47,東京都立産業貿易センター台東館
+ 2026 Tokyo/Spring,2/27-28,730,53,駒澤大学 駒沢キャンパス
+ 2026 Online/Fall,10/2-3,,,オンライン
+ 2026 Tokyo/Fall,10/17,,,東京都立産業貿易センター台東館
  
 観光ガイドバックナンバー
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -97,6 +100,7 @@ Maps:
 
  No,イベント,URL
 
+ 233, OSC2026東京秋,http://www.re.soum.co.jp/~jun/OSC2026tokyofall.pdf
  224, OSC2026東京春,http://www.re.soum.co.jp/~jun/OSC2026tokyospring.pdf
  217, OSC2025東京秋,http://www.re.soum.co.jp/~jun/OSC2025tokyofall.pdf
  210, OSC2025東京春,http://www.re.soum.co.jp/~jun/OSC2025tokyospring.pdf 
@@ -135,6 +139,7 @@ OSC東京まとめ
 .. csv-table::
  :widths: 70 70
 
+ OSC2026 Tokyo/Fall NetBSDのご紹介 の記録,https://posfie.com/@ebijun/p/QCQ9Tua
  OSC2026 Online/Spring NetBSDのご紹介 の記録, https://posfie.com/@ebijun/p/QvR9Tx9
  OSC2025 Online/Fall NetBSDのご紹介 の記録, https://posfie.com/@ebijun/p/KsHuz6A
  OSC2025 Online/Spring NetBSDのご紹介 の記録, https://posfie.com/@ebijun/p/AeMxGBR
@@ -217,8 +222,9 @@ OSC東京主な展示物
 .. csv-table::
  :widths: 15 15 60
 
+ 2026/2/28,OSC2026東京春,PC-6001エミュレータだけどPSG演奏は実チップ
  2025/10/25,OSC2025東京秋,FUZIX on OpenBSD/luna88K on RPI5 PlayfieldEngine
- 2025/2/21-22,OSC2025東京春,LUNA+PC6001,FUZIX on OpenBSD/luna88K on RPI
+ 2025/2/21-22,OSC2025東京春,LUNA+PC6001 FUZIX on OpenBSD/luna88K on RPI
  2024/10/26,OSC2024東京秋,FUZIX on OpenBSD/luna88K on RPI nanotodon
  2024/3/10,OSC2024東京春,NetBSD/atari
  2023/4/1,OSC2023東京春,NetBSD/next68k
@@ -253,6 +259,46 @@ OSC東京主な展示物
  2005/3/25-26,OSC2005,hpcmips/sh/arm
  2004/9/4,OSC2004,hpcmips/sh/arm
 
+
+2026年
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. image::  ../Picture/2026/02/27/IMG20260227102717.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227104502.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227104505.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227114948.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227115337.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227115352.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227115359.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227115403.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227121008.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227121919.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227121923.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227121939.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227123815.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227124604.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227124758.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227131149.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227131156.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227131200.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228105931.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228105940.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228112555.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228141910.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228154510.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227130248.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228104408.jpg
+.. image::  ../Picture/2026/02/28/IMG20260228112155.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227121651.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227123524.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227123759.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227123910.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227124258.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227124428.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227130233.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227130800.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227130953.jpg
+.. image::  ../Picture/2026/02/27/IMG20260227142553.jpg
 
 2025年
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
