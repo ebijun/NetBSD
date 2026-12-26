@@ -42,7 +42,7 @@ Makefile 内のバージョンをあげます。
 
 ::
 
- DISTNAME=       nono-1.8.5
+ DISTNAME=       nono-1.8.6
 
 チェックサム作成
 ------------------
@@ -50,12 +50,12 @@ Makefile 内のバージョンをあげます。
 ::  
 
  % make makesum
-
- drwxr-xr-x  2 jun  wheel   512 Nov 23 21:21 CVS
+ 
+ drwxr-xr-x  2 jun  wheel   512 Dec 27 05:56 CVS
  -rw-r--r--  1 jun  wheel    54 Aug 31 05:13 DESCR
- -rw-r--r--  1 jun  wheel  1249 Nov 23 21:21 Makefile
+ -rw-r--r--  1 jun  wheel  1249 Dec 27 05:57 Makefile
  -rw-r--r--  1 jun  wheel   357 Aug 31 05:13 PLIST
- -rw-r--r--  1 jun  wheel   350 Nov 23 21:21 distinfo
+ -rw-r--r--  1 jun  wheel   350 Dec 27 05:57 distinfo
  -rw-r--r--  1 jun  wheel   506 Aug 31 05:25 options.mk
 
 make package して動作を確認します。
@@ -84,21 +84,11 @@ commit
 
  cvs commit 
 
- 1.8.5 (2026/11/23)
+ 1.8.6 (2026/12/19)
 
- vm(Update): "Change the default settings in NWS-1750."
- vm(Fix): "Make several fixes to mainbus access in NWS-1750."
- vm(Fix): "Disable burst transfers in NWS-1750."
- vm(Fix): "Fix the timer control port access in NWS-1750."
- vm(Fix): "Make several fixes to frame buffer operations in NWS-1750."
- vm(Fix): "Fix stack pointer in X68030 Pluto-X boot loader."
- vm(Fix): "Fix a few glyphs used in serial console emulation."
- GUI(Update): "Implement hostkey, hostmouse log."
- GUI(Update): "Support 68030 long format in the page table monitor."
- app(Update): "Support a.out (NMAGIC) in -X option."
- app(Update): "Support loading a.out files by -X option in NWS-1750."
- debugger(Fix): "Show 680x0 32-bit displacement as unsigned."
-
+ vm(New): "Implement SIC(CXD1180) and ICKDMAC in NWS-1750."
+ vm(New): "Implement power-off and reboot in NWS-1750."
+ vm(Fix): "Improve interrupt performance."
 
 doc をcommit します
 ---------------------
@@ -108,9 +98,9 @@ doc をcommit します。
 
 ::
 
- doc: Updated emulators/nono to 1.8.5
+ doc: Updated emulators/nono to 1.8.6
  
  cvs diff -u CHANGES-2026
  
-        Updated emulators/nono to 1.8.5 [jun 2026-11-23]
+        Updated emulators/nono to 1.8.6 [jun 2026-12-27]
 
